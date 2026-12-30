@@ -1,0 +1,30 @@
+name: Build SD LAUNCHER (Windows x64)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Run core unit tests
+        run: cargo test -p sd_launcher_core --lib
+      - name: Build SDLauncher.exe
+        run: cargo build --release -p sd_launcher_gui --bin SDLauncher
+      - name: Install NSIS
+        run: choco install nsis -y --no-progress
+      - name: Build installer
+        run: makensis installer\windows\SDLauncher.nsi
+      - name: Upload Windows executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: SDLauncher-windows-x64
+          path: |
+            target/release/SDLauncher.exe
+            installer/windows/SDLauncher-Setup.exe
